@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriPet">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0b10">
+<title>NutriPet</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root {
+  --px: 'Press Start 2P', ui-monospace, Menlo, monospace;
+  --bg: #f3ecff;
+  --card: #fffaf5;
+  --ink: #2b2233;
+  --mute: #7a6f85;
+  --line: #e0d4f0;
+  --ac: #ff6f9c;
+  --ok: #3fbf75;
+  --warn: #f2b134;
+  --bad: #e5484d;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #241d33;
+    --card: #322a45;
+    --ink: #f6efff;
+    --mute: #b3a8c4;
+    --line: #4a3f62;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #241d33;
+  --card: #322a45;
+  --ink: #f6efff;
+  --mute: #b3a8c4;
+  --line: #4a3f62;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0b0b10;
+  color: var(--ink);
+  font: 14px/1.5 system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#scene {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  left: 8px;
+  right: 8px;
+  max-width: 504px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #cdbdf2;
+  border: 4px solid #000;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px #2d2d38;
+  z-index: 1;
+}
+#bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+#shade {
+  position: absolute;
+  inset: 0;
+  background: #1a1040;
+  opacity: 0;
+  transition: opacity 0.8s, background 0.8s;
+  pointer-events: none;
+  z-index: 2;
+}
+.night #shade {
+  background: #140c36;
+  opacity: 0.42;
+}
+.golden #shade {
+  background: #ff8c2b;
+  opacity: 0.18;
+}
+/* Fine 2px x 2px Micro-LED Screen Grid Overlay */
+#lcd {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px, transparent 1px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0px, rgba(0, 0, 0, 0.12) 1px, transparent 1px, transparent 2px);
+  box-shadow: inset 0 0 46px rgba(0, 0, 0, 0.38);
+}
+/* Top HUD: only the 5 pixel hearts aligned neatly on the top right */
+.hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  font: 9px var(--px);
+}
+@keyframes blink {
+  50% { opacity: 0.4; }
+}
+/* 5-Heart Pixel Health Bar */
+.hp {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 3px solid #2b2233;
+  background: #fff;
+  padding: 4px 6px;
+  box-shadow: 3px 3px 0 #0003;
+}
+.hp svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+/* Stationary Pixelated Cloud Thought Bubble directly above the pet */
+.cloud-box {
+  position: absolute;
+  bottom: calc(20% + 188px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: 224px;
+  height: 136px;
+  pointer-events: none;
+}
+.cloud-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+.cloud-inner {
+  position: absolute;
+  top: 16px;
+  left: 30px;
+  right: 26px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  color: #18181c;
+  font: 7px/1.35 var(--px);
+}
+.cloud-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#petbox {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  z-index: 6;
+  width: 220px;
+  height: 220px;
+  margin-left: -110px;
+  cursor: pointer;
+}
+/* Stepped Pixel-Art Ground Shadow SVG directly beneath the pet's feet */
+#petshadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+  transform-origin: 50% 91%;
+  transition: transform 0.2s steps(4), opacity 0.2s steps(4);
+  pointer-events: none;
+}
+#petbox.jumping #petshadow {
+  animation: shadowPulse 0.55s steps(6) infinite;
+}
+@keyframes shadowPulse {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 1; }
+  45%, 55% { transform: scaleX(0.72) scaleY(0.85); opacity: 0.72; }
+}
+#pet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+/* Grounded idle / happy / sad / sleep states (no floating or vertical bobbing) */
+#pet.grounded,
+#pet.tired,
+#pet.asleep,
+#pet.woken {
+  transform: translateY(0);
+}
+.pet-mono #pet,
+.pet-mono #fx,
+.pet-mono .pet-thumb,
+.pet-mono .cloud-inner svg {
+  filter: grayscale(1);
+}
+/* Brief energetic hop ONLY when actively fed, given a drink, or doing a workout */
+#pet.jump {
+  animation: actionJump 0.55s steps(6) infinite;
+}
+@keyframes actionJump {
+  0%, 100% { transform: translateY(0) scale(1.05, 0.95); }
+  45%, 55% { transform: translateY(-28px) scale(0.97, 1.03); }
+}
+.zzz-txt {
+  font: 13px var(--px);
+  color: #2b2233;
+  letter-spacing: 2px;
+  animation: blink 1.2s steps(2) infinite;
+}
+.fw-spark {
+  animation: fwBlink 0.7s steps(2) infinite;
+}
+@keyframes fwBlink {
+  50% { opacity: 0.25; }
+}
+#fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hov {
+  position: absolute;
+  left: 50%;
+  top: -68px;
+  margin-left: -28px;
+  animation: hover 0.6s steps(2) infinite;
+}
+.hov-l {
+  position: absolute;
+  left: 4px;
+  top: -18px;
+  animation: hover 0.45s steps(2) infinite;
+}
+.hov-r {
+  position: absolute;
+  right: 4px;
+  top: -18px;
+  animation: hover 0.45s steps(2) infinite;
+}
+@keyframes hover {
+  50% { transform: translateY(-8px); }
+}
+.drop {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  animation: splash 0.75s steps(6) forwards;
+}
+@keyframes splash {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+.heart {
+  position: absolute;
+  bottom: 90px;
+  color: #e5484d;
+  font: 18px var(--px);
+  animation: rise 1.6s steps(8) forwards;
+}
+@keyframes rise {
+  to { transform: translateY(-150px); opacity: 0; }
+}
+.keys {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+.key {
+  width: 72px;
+  height: 74px;
+  margin: 2px;
+  border: 0;
+  border-radius: 0;
+  background: #ffe45c;
+  box-shadow: 0 -4px 0 #2b2233, 0 4px 0 #2b2233, -4px 0 0 #2b2233, 4px 0 0 #2b2233,
+              inset -4px -4px 0 #0003, inset 4px 4px 0 #fff7, 0 7px 0 #2b2233;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #2b2233;
+}
+.key small {
+  font: 6.5px var(--px);
+}
+.key:active {
+  transform: translateY(4px);
+  box-shadow: 0 -4px 0 #2b2233, 0 4px 0 #2b2233, -4px 0 0 #2b2233, 4px 0 0 #2b2233,
+              inset -4px -4px 0 #0003;
+}
+.pb {
+  font: 10px var(--px);
+  border: 0;
+  background: var(--ac);
+  color: #fff;
+  box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink),
+              inset -4px -4px 0 #0003, inset 4px 4px 0 #fff4;
+  padding: 12px 13px;
+  margin: 3px;
+  cursor: pointer;
+  border-radius: 0;
+}
+.pb.alt {
+  background: var(--line);
+  color: var(--ink);
+}
+.pb.on {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.pb:active {
+  transform: translateY(2px);
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  background: #000a;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 20;
+}
+.modal.on {
+  display: flex;
+}
+.sheet {
+  background: var(--card);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  width: 100%;
+  max-width: 520px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  max-height: 90vh;
+  overflow: auto;
+}
+.sheet h2, #settings h2 {
+  font: 11px/1.6 var(--px);
+  margin: 0 0 12px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.dk {
+  padding: 8px 4px;
+  font: 7px var(--px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.f {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+input[type=text], input[type=time], input[type=number] {
+  flex: 1;
+  font: inherit;
+  padding: 10px;
+  border: 3px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  border-radius: 0;
+}
+input[type=range] {
+  width: 100%;
+  height: 36px;
+  accent-color: var(--ac);
+}
+#settings {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: auto;
+  display: none;
+  z-index: 10;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+#settings.on {
+  display: block;
+}
+.wrap {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.tabs .pb {
+  font-size: 8px;
+  padding: 9px 8px;
+}
+.pane {
+  display: none;
+  background: var(--card);
+  border: 4px solid var(--ink);
+  padding: 14px;
+}
+.pane.on {
+  display: block;
+}
+.row {
+  display: grid;
+  grid-template-columns: 104px 1fr 84px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin: 8px 0;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 4px;
+}
+.row:hover {
+  background: rgba(255, 111, 156, 0.08);
+}
+.row span {
+  text-align: right;
+  color: var(--mute);
+  font-size: 11px;
+}
+.row small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.bar {
+  height: 12px;
+  background: var(--line);
+  overflow: hidden;
+  position: relative;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+}
+.bar > u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ink);
+}
+.note {
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 8px;
+}
+.src-link {
+  font-size: 10px;
+  color: var(--mute);
+  text-decoration: underline;
+  display: inline-block;
+  margin-top: 6px;
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.mrow b {
+  width: 110px;
+  flex: none;
+  font-weight: 600;
+}
+#fmsg {
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 8px;
+  min-height: 18px;
+}
+#ninfoModal {
+  z-index: 30;
+}
+#ninfoBody {
+  font-size: 13px;
+  line-height: 1.55;
+}
+</style>
+</head>
+<body>
+<div id="scene">
+  <svg id="bg" viewBox="0 0 40 80" preserveAspectRatio="xMidYMax slice"></svg>
+  <div id="shade"></div>
+  <div id="lcd"></div>
+  <div class="hud">
+    <div class="hp" id="hp" aria-label="Health hearts"></div>
+  </div>
+  <div id="bubbleArea"></div>
+  <div id="petbox" title="Tap pet">
+    <svg id="petshadow" viewBox="0 0 24 24" aria-hidden="true"></svg>
+    <svg id="pet" viewBox="0 0 24 24" aria-label="pet"></svg>
+    <div id="fx"></div>
+  </div>
+  <div class="keys">
+    <button class="key" id="kf" type="button" aria-label="Feed"><span data-i="burger"></span><small>FEED</small></button>
+    <button class="key" id="kd" type="button" aria-label="Drink"><span data-i="cup"></span><small>DRINK</small></button>
+    <button class="key" id="kw" type="button" aria-label="Move"><span data-i="weight"></span><small>MOVE</small></button>
+    <button class="key" id="ks" type="button" aria-label="Settings"><span data-i="gear"></span><small>MENU</small></button>
+  </div>
+</div>
+
+<!-- Food Modal -->
+<div class="modal" id="mf">
+  <div class="sheet">
+    <h2>WHAT DID YOU EAT?</h2>
+    <label class="pb" style="display:block;text-align:center">
+      📷 TAKE A PHOTO
+      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    </label>
+    <div class="note" style="text-align:center">or</div>
+    <div class="f">
+      <input id="txt" type="text" placeholder="2 eggs, toast, avocado">
+      <button class="pb" id="go" type="button">FEED</button>
+    </div>
+    <div id="fmsg"></div>
+    <div class="f"><button class="pb alt" data-x="mf" type="button">CLOSE</button></div>
+  </div>
+</div>
+
+<!-- Drink Modal -->
+<div class="modal" id="md">
+  <div class="sheet">
+    <h2>PICK A DRINK</h2>
+    <div class="grid" id="dk"></div>
+    <div style="margin-top:12px;font-size:13px">Amount: <b id="cn"></b></div>
+    <input type="range" id="cups" min="10" max="1000" step="10" value="250">
+    <div class="f">
+      <button class="pb" id="drink" type="button">GIVE DRINK</button>
+      <button class="pb alt" data-x="md" type="button">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Move / Workout Modal -->
+<div class="modal" id="mw">
+  <div class="sheet">
+    <h2>WORKOUT</h2>
+    <div class="grid-4" id="wk"></div>
+    <div style="margin-top:12px;font-size:13px">Duration: <b id="wn"></b></div>
+    <input type="range" id="mins" min="5" max="180" step="5" value="30">
+    <div class="f">
+      <button class="pb" id="work" type="button">START MOVE</button>
+      <button class="pb alt" data-x="mw" type="button">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nutrient Info Popup Modal -->
+<div class="modal" id="ninfoModal">
+  <div class="sheet">
+    <h2 id="ninfoTitle">NUTRIENT INFO</h2>
+    <div id="ninfoBody"></div>
+    <div id="ninfoSource"></div>
+    <div class="f"><button class="pb alt" data-x="ninfoModal" type="button">CLOSE</button></div>
+  </div>
+</div>
+
+<!-- Settings Screen -->
+<section id="settings">
+  <div class="wrap">
+    <button class="pb alt" id="back" type="button">◀ BACK</button>
+    <div class="tabs" id="tabs">
+      <button class="pb on" data-t="nut" type="button">NUTRITION</button>
+      <button class="pb alt" data-t="tar" type="button">TARGETS</button>
+      <button class="pb alt" data-t="me" type="button">ME</button>
+      <button class="pb alt" data-t="reg" type="button">REGION</button>
+      <button class="pb alt" data-t="meal" type="button">MEALS</button>
+      <button class="pb alt" data-t="pet" type="button">PET</button>
+      <button class="pb alt" data-t="room" type="button">ROOM</button>
+    </div>
+
+    <div class="pane on" id="p_nut">
+      <h2>TODAY VS GUIDELINE</h2>
+      <div id="rows"></div>
+      <div class="note">Tap any row above for what it does. Baseline: <span id="src"></span>, rounded adult values. If daily nutrition isn't full by 5:00 PM, a heart drops until met.</div>
+      <div id="srcLinkNut"></div>
+      <div class="f"><button class="pb alt" id="reset" type="button">RESET TODAY</button></div>
+    </div>
+
+    <div class="pane" id="p_tar">
+      <h2>CUSTOM TARGETS</h2>
+      <div class="note" style="margin:0 0 8px">Slide to raise a target above the guideline. The baseline (shown under each name) never goes lower, and shows as a marker on the nutrition bars.</div>
+      <div id="cust"></div>
+      <div class="f"><button class="pb alt" id="rb" type="button">RESET TO BASELINE</button></div>
+    </div>
+
+    <div class="pane" id="p_me">
+      <h2>MY BODY STATS</h2>
+      <div id="bd"></div>
+      <div class="note">Adult guidelines change with weight, age and sex, and the formulas differ by region. Estimates only. Under 18s, pregnancy and medical conditions need personal advice.</div>
+    </div>
+
+    <div class="pane" id="p_reg">
+      <h2>REGION</h2>
+      <div class="grid" id="rg" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="note">Guidelines: <span id="src2"></span><br>Units: <span id="un"></span></div>
+      <div id="srcLinkReg"></div>
+    </div>
+
+    <div class="pane" id="p_meal">
+      <h2>MEAL TIMES</h2>
+      <div id="ml"></div>
+      <div class="note">If a meal is over 60 minutes late with nothing eaten, a heart drops and a thought bubble appears. Feed your pet to restore the heart!</div>
+    </div>
+
+    <div class="pane" id="p_pet">
+      <h2>CHOOSE YOUR PET</h2>
+      <div class="grid" id="pt" style="grid-template-columns:repeat(3,1fr)"></div>
+    </div>
+
+    <div class="pane" id="p_room">
+      <h2>ROOM COLOURS</h2>
+      <div class="grid" id="th" style="grid-template-columns:1fr"></div>
+      <div class="note">Changes the bedroom walls, floor, rug and bed. Greyscale also turns your pet monochrome.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+// Core nutrition reference metrics (internal baseline in kcal / g / mg / µg / ml)
+const REF = [
+  {
+    k: 'kcal', n: 'Energy', u: 'kcal', v: 2000, g: '🔥',
+    info: 'Energy fuels your brain, heart, muscles, and everyday movement. It comes from carbohydrates, fats, and protein in food and drinks.',
+    srcText: 'Source: NHS & MedlinePlus — Calories and energy balance',
+    srcUrl: 'https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/understanding-calories/'
+  },
+  {
+    k: 'protein', n: 'Protein', u: 'g', v: 50, g: '💪',
+    info: 'Protein provides amino acids that build and repair muscles, skin, enzymes, hormones, and immune tissues.',
+    srcText: 'Source: MedlinePlus / Harvard Health — Protein in the diet',
+    srcUrl: 'https://medlineplus.gov/ency/article/002467.htm'
+  },
+  {
+    k: 'carbs', n: 'Carbs', u: 'g', v: 275, g: '🌾',
+    info: 'Carbohydrates are the body’s primary quick energy source for the brain, central nervous system, and active muscles.',
+    srcText: 'Source: MedlinePlus — Carbohydrates',
+    srcUrl: 'https://medlineplus.gov/carbohydrates.html'
+  },
+  {
+    k: 'fat', n: 'Fat', u: 'g', v: 78, g: '🥑',
+    info: 'Dietary fat supplies concentrated energy, builds cell membranes, supports hormone production, and helps absorb vitamins A, D, E, and K.',
+    srcText: 'Source: MedlinePlus — Dietary fats',
+    srcUrl: 'https://medlineplus.gov/dietaryfats.html'
+  },
+  {
+    k: 'fibre', n: 'Fibre', u: 'g', v: 28, g: '🥦',
+    info: 'Fibre supports healthy digestion, feeds beneficial gut microbes, softens stools, and helps steady blood sugar and fullness.',
+    srcText: 'Source: NHS — How to get more fibre into your diet',
+    srcUrl: 'https://www.nhs.uk/live-well/eat-well/digestive-health/how-to-get-more-fibre-into-your-diet/'
+  },
+  {
+    k: 'calcium', n: 'Calcium', u: 'mg', v: 1300, g: '🦴',
+    info: 'Calcium is essential for building and maintaining strong bones and teeth, and also supports muscle contraction, nerve signals, and blood clotting.',
+    srcText: 'Source: NIH Office of Dietary Supplements — Calcium',
+    srcUrl: 'https://ods.od.nih.gov/factsheets/Calcium-Consumer/'
+  },
+  {
+    k: 'iron', n: 'Iron', u: 'mg', v: 18, g: '🩸',
+    info: 'Iron is a key part of haemoglobin in red blood cells, carrying oxygen from your lungs throughout your body and supporting energy and focus.',
+    srcText: 'Source: NIH Office of Dietary Supplements — Iron',
+    srcUrl: 'https://ods.od.nih.gov/factsheets/Iron-Consumer/'
+  },
+  {
+    k: 'potassium', n: 'Potassium', u: 'mg', v: 4700, g: '🍌',
+    info: 'Potassium is an electrolyte that helps regulate fluid balance, nerve impulses, muscle contractions, and healthy blood pressure.',
+    srcText: 'Source: NIH Office of Dietary Supplements — Potassium',
+    srcUrl: 'https://ods.od.nih.gov/factsheets/Potassium-Consumer/'
+  },
+  {
+    k: 'vitc', n: 'Vitamin C', u: 'mg', v: 90, g: '🍊',
+    info: 'Vitamin C helps form collagen for skin, gums, and blood vessels, acts as an antioxidant, supports immune function, and boosts plant-iron absorption.',
+    srcText: 'Source: NIH Office of Dietary Supplements — Vitamin C',
+    srcUrl: 'https://ods.od.nih.gov/factsheets/VitaminC-Consumer/'
+  },
+  {
+    k: 'vitd', n: 'Vitamin D', u: 'µg', v: 20, g: '☀️',
+    info: 'Vitamin D helps your body absorb calcium and phosphorus for bone strength and supports muscle and immune health.',
+    srcText: 'Source: NIH Office of Dietary Supplements — Vitamin D',
+    srcUrl: 'https://ods.od.nih.gov/factsheets/VitaminD-Consumer/'
+  },
+  {
+    k: 'water', n: 'Fluids', u: 'ml', v: 2500, g: '💧',
+    info: 'Fluids keep cells hydrated, regulate body temperature, lubricate joints, transport nutrients, and help kidneys clear waste.',
+    srcText: 'Source: NHS — Water, drinks and hydration',
+    srcUrl: 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/'
+  }
+];
+
+const CUP = 240;
+
+const REGIONS = {
+  uk: {
+    f: '🇬🇧', n: 'UK', units: 'kg, cm, kcal, ml',
+    src: 'UK NHS / SACN Dietary Reference Values',
+    srcUrl: 'https://www.gov.uk/government/publications/sacn-dietary-reference-values-for-energy',
+    lat: 51.5, lon: -0.1,
+    kcal: 2000, protein: 50, carbs: 260, fat: 70, fibre: 30, calcium: 700, iron: 14, potassium: 3500, vitc: 40, vitd: 10, water: 1600
+  },
+  us: Object.assign(
+    {
+      f: '🇺🇸', n: 'US', units: 'lb, ft/in, kcal, fl oz',
+      src: 'U.S. FDA Daily Value Reference Guide',
+      srcUrl: 'https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels',
+      lat: 39.8, lon: -98.6
+    },
+    Object.fromEntries(REF.map(r => [r.k, r.v]))
+  ),
+  anz: {
+    f: '🇦🇺🇳🇿', n: 'AUS/NZ', units: 'kg, cm, kJ, ml',
+    src: 'NHMRC / NZ Ministry of Health Nutrient Reference Values',
+    srcUrl: 'https://www.eatforhealth.gov.au/guidelines/nutrient-reference-values',
+    lat: -36.8, lon: 174.7,
+    kcal: 2000, protein: 55, carbs: 250, fat: 70, fibre: 28, calcium: 1000, iron: 13, potassium: 3300, vitc: 45, vitd: 5, water: 2300
+  }
+};
+
+const DRINKS = {
+  water: { n: 'WATER', c: '#5ec8ff', h: 1, x: {} },
+  juice: { n: 'JUICE', c: '#ffa63d', h: 0.9, x: { kcal: 110, carbs: 26, vitc: 60, potassium: 450 } },
+  coffee: { n: 'COFFEE', c: '#7a4a2b', h: 0.8, x: { kcal: 2, potassium: 115 } },
+  tea: { n: 'TEA', c: '#c98b3a', h: 0.9, x: {} },
+  milk: { n: 'MILK', c: '#f6f1e7', h: 1, x: { kcal: 120, protein: 8, carbs: 12, fat: 5, calcium: 300, potassium: 350, vitd: 3 } }
+};
+
+const WORKOUTS = {
+  walk: { n: 'WALK', sweat: 80 },
+  run: { n: 'RUN', sweat: 220 },
+  bike: { n: 'BIKE', sweat: 160 },
+  weights: { n: 'WEIGHTS', sweat: 140 }
+};
+
+const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']];
+const MEAL_GRACE_MIN = 60;
+const DRINK_WINDOW_MS = 4 * 60 * 60 * 1000;
+const MOVE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+let cfg = { region: 'anz', boost: {}, meals: {}, body: {}, pet: 'dog', theme: 'pbp', geo: null };
+try {
+  const c = JSON.parse(localStorage.getItem('nutripet-cfg') || 'null');
+  if (c && REGIONS[c.region]) cfg = Object.assign(cfg, c);
+} catch (e) {}
+if (!['dog', 'dino', 'cat'].includes(cfg.pet)) cfg.pet = 'dog';
+cfg.boost = cfg.boost || {};
+cfg.meals = Object.assign({ b: '08:00', l: '13:00', d: '19:00' }, cfg.meals);
+cfg.body = Object.assign({ on: false, sex: '', age: '', kg: '', cm: '' }, cfg.body);
+
+const saveCfg = () => {
+  try { localStorage.setItem('nutripet-cfg', JSON.stringify(cfg)); } catch (e) {}
+};
+
+const $ = id => document.getElementById(id);
+const zero = () => Object.fromEntries(REF.map(r => [r.k, 0]));
+const today = () => new Date().toISOString().slice(0, 10);
+
+let S = {
+  day: today(),
+  t: zero(),
+  log: [],
+  fed: {},
+  lastDrinkAt: Date.now() - 3600000,
+  lastWorkoutAt: Date.now() - 14400000
+};
+try {
+  const x = JSON.parse(localStorage.getItem('nutripet') || 'null');
+  if (x) {
+    if (x.day === today()) {
+      S = Object.assign(S, x);
+    } else {
+      S.lastDrinkAt = x.lastDrinkAt || S.lastDrinkAt;
+      S.lastWorkoutAt = x.lastWorkoutAt || S.lastWorkoutAt;
+    }
+  }
+} catch (e) {}
+S.fed = S.fed || {};
+S.t = Object.assign(zero(), S.t || {});
+if (!S.lastDrinkAt) S.lastDrinkAt = Date.now() - 3600000;
+if (!S.lastWorkoutAt) S.lastWorkoutAt = Date.now() - 14400000;
+
+const save = () => {
+  try { localStorage.setItem('nutripet', JSON.stringify(S)); } catch (e) {}
+};
+
+// ============================================================================
+// SOLAR SUNRISE / SUNSET CALCULATION FROM USER PHONE CLOCK & LOCATION
+// ============================================================================
+function inferCoords() {
+  if (cfg.geo && typeof cfg.geo.lat === 'number' && typeof cfg.geo.lon === 'number') {
+    return cfg.geo;
+  }
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (tz.includes('Auckland') || tz.includes('Pacific/Auckland')) return { lat: -36.85, lon: 174.76 };
+    if (tz.includes('Sydney') || tz.includes('Melbourne')) return { lat: -33.87, lon: 151.21 };
+    if (tz.includes('Perth')) return { lat: -31.95, lon: 115.86 };
+    if (tz.includes('London') || tz.includes('Europe/London')) return { lat: 51.51, lon: -0.13 };
+    if (tz.includes('New_York')) return { lat: 40.71, lon: -74.01 };
+    if (tz.includes('Los_Angeles')) return { lat: 34.05, lon: -118.24 };
+    if (tz.includes('Chicago')) return { lat: 41.88, lon: -87.63 };
+  } catch (e) {}
+  const reg = REGIONS[cfg.region] || REGIONS.anz;
+  return { lat: reg.lat, lon: reg.lon };
+}
+
+function getSolarTimes(date, lat, lon) {
+  const rad = Math.PI / 180;
+  const start = new Date(date.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((date - start) / 86400000);
+  const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (date.getHours() - 12) / 24);
+  const eqTime = 229.18 * (
+    0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) -
+    0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma)
+  );
+  const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) -
+               0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) -
+               0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const zenith = 90.833 * rad;
+  const cosH = (Math.cos(zenith) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+  const clamped = Math.max(-0.99, Math.min(0.99, cosH));
+  const ha = Math.acos(clamped) / rad;
+  const tzOffsetMin = -date.getTimezoneOffset();
+  const sunriseMin = 720 - 4 * (lon + ha) - eqTime + tzOffsetMin;
+  const sunsetMin = 720 - 4 * (lon - ha) - eqTime + tzOffsetMin;
+  return { sunrise: sunriseMin, sunset: sunsetMin };
+}
+
+function phase() {
+  const d = new Date();
+  const h = d.getHours();
+  const curMin = h * 60 + d.getMinutes();
+  const { lat, lon } = inferCoords();
+  const { sunrise, sunset } = getSolarTimes(d, lat, lon);
+
+  if (Math.abs(curMin - sunrise) <= 55) return 'sunrise';
+  if (Math.abs(curMin - sunset) <= 55) return 'sunset';
+  if (curMin < sunrise - 55 || curMin > sunset + 55) return 'night';
+  const noon = (sunrise + sunset) / 2;
+  return Math.abs(curMin - noon) <= 150 ? 'midday' : 'day';
+}
+
+function isSleepHours() {
+  const h = new Date().getHours();
+  return h >= 23 || h < 6;
+}
+
+if (navigator.geolocation && !cfg.geo) {
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      cfg.geo = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      saveCfg();
+      drawScene();
+      render();
+    },
+    () => {},
+    { timeout: 6000, maximumAge: 86400000 }
+  );
+}
+
+// ============================================================================
+// AUTOMATIC PUBLIC HOLIDAY DETECTION
+// ============================================================================
+function getEasterSunday(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month, day);
+}
+
+function activeHoliday() {
+  const d = new Date();
+  const m = d.getMonth();
+  const day = d.getDate();
+  const hr = d.getHours();
+  if (m === 11 && day === 31 && hr >= 22) return 'nye';
+  if (m === 11 && day === 25) return 'xmas';
+  const easter = getEasterSunday(d.getFullYear());
+  const cur = new Date(d.getFullYear(), m, day);
+  const diffDays = Math.round((cur - easter) / 86400000);
+  if (diffDays >= -2 && diffDays <= 1) return 'easter';
+  return 'none';
+}
+
+// ============================================================================
+// GUIDELINE & CUSTOM TARGETS
+// ============================================================================
+function bodyOn() {
+  const B = cfg.body;
+  return B.on && B.age >= 18 && B.age <= 100 && B.kg >= 30 && B.kg <= 250 && B.cm >= 120 && B.cm <= 230;
+}
+
+function BASE(r) {
+  const rg = cfg.region, b = REGIONS[rg], k = r.k;
+  if (!bodyOn()) return b[k];
+  const B = cfg.body, m = B.sex === 'm', f = B.sex === 'f', a = +B.age, w = +B.kg, h = +B.cm;
+  const pick = (x, y) => m ? x : f ? y : b[k];
+  const E = Math.min(3500, Math.max(1200, (10 * w + 6.25 * h - 5 * a + (m ? 5 : f ? -161 : -78)) * 1.4));
+  const old = (f && a > 50) || (m && a > 70);
+  return {
+    kcal: E,
+    carbs: b.carbs * E / b.kcal,
+    fat: b.fat * E / b.kcal,
+    protein: w * ({ uk: 0.75, us: 0.8, anz: m ? 0.84 : 0.75 }[rg]),
+    fibre: rg === 'us' ? E / 1000 * 14 : rg === 'uk' ? 30 : pick(30, 25),
+    calcium: rg === 'uk' ? 700 : old && rg === 'us' ? 1200 : old ? 1300 : 1000,
+    iron: (m || f) ? (f && a <= 50 ? { uk: 14.8, us: 18, anz: 18 }[rg] : { uk: 8.7, us: 8, anz: 8 }[rg]) : b.iron,
+    potassium: rg === 'uk' ? 3500 : rg === 'us' ? pick(3400, 2600) : pick(3800, 2800),
+    vitc: rg === 'uk' ? 40 : rg === 'us' ? pick(90, 75) : 45,
+    vitd: rg === 'uk' ? 10 : rg === 'us' ? (a > 70 ? 20 : 15) : (a > 70 ? 15 : a > 50 ? 10 : 5),
+    water: rg === 'uk' ? pick(2000, 1600) : rg === 'us' ? pick(3000, 2200) : pick(2600, 2100)
+  }[k];
+}
+
+const TGT = r => BASE(r) * (1 + (cfg.boost[r.k] || 0) / 100);
+const dv = (r, v) => r.k === 'kcal' && cfg.region === 'anz' ? v * 4.184 : r.k === 'water' && cfg.region === 'us' ? v / 29.57 : v;
+const un = r => r.k === 'kcal' && cfg.region === 'anz' ? 'kJ' : r.k === 'water' && cfg.region === 'us' ? 'fl oz' : r.u;
+const fv = (r, v) => {
+  const x = dv(r, v);
+  return x < 10 ? +x.toFixed(1) : Math.round(x);
+};
+const vol = ml => cfg.region === 'us' ? Math.round(ml / 29.57) + ' fl oz' : ml + ' ml';
+
+function nutritionScore() {
+  const ks = REF.filter(r => r.k !== 'kcal');
+  const pct = ks.reduce((a, r) => a + Math.min(1, S.t[r.k] / TGT(r)), 0) / ks.length;
+  return pct;
+}
+
+// ============================================================================
+// CARE STATUS & 5-HEART LOGIC
+// ============================================================================
+const mins = t => {
+  const [h, m] = t.split(':');
+  return +h * 60 + +m;
+};
+const nowMins = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+const mealTime = id => mins(cfg.meals[id] || '00:00');
+
+function getCareStatus() {
+  const n = nowMins();
+  const hr = new Date().getHours();
+  const ts = Date.now();
+  const overdueMeals = MEALS.filter(m => !S.fed[m[0]] && n > mealTime(m[0]) + MEAL_GRACE_MIN);
+  const thirsty = (ts - (S.lastDrinkAt || 0)) > DRINK_WINDOW_MS;
+  const needsMove = (ts - (S.lastWorkoutAt || 0)) > MOVE_WINDOW_MS;
+  const needsNutri = hr >= 17 && nutritionScore() < 0.99;
+
+  const dropped = overdueMeals.length + (thirsty ? 1 : 0) + (needsMove ? 1 : 0) + (needsNutri ? 1 : 0);
+  const hearts = Math.max(0, 5 - dropped);
+  return {
+    overdueMeals,
+    hungry: overdueMeals.length > 0,
+    thirsty,
+    needsMove,
+    needsNutri,
+    dropped,
+    hearts
+  };
+}
+
+function creditMeal() {
+  const n = nowMins();
+  const overdue = MEALS.map(m => m[0])
+    .filter(i => !S.fed[i] && mealTime(i) + MEAL_GRACE_MIN < n)
+    .sort((a, b) => mealTime(a) - mealTime(b));
+  if (overdue.length) {
+    S.fed[overdue[0]] = 1;
+    return;
+  }
+  const upcoming = MEALS.map(m => m[0])
+    .filter(i => !S.fed[i] && mealTime(i) <= n + 90)
+    .sort((a, b) => Math.abs(mealTime(a) - n) - Math.abs(mealTime(b) - n));
+  if (upcoming.length) S.fed[upcoming[0]] = 1;
+}
+
+// ============================================================================
+// STEPPED PIXEL-ART FLOOR SHADOW
+// ============================================================================
+function drawGroundShadow(mode) {
+  const s = [];
+  if (mode === 'sleep') {
+    s.push(R([3, 18, 18, 1], 'rgba(20, 16, 30, 0.22)', true));
+    s.push(R([2, 19, 20, 1], 'rgba(20, 16, 30, 0.30)', true));
+    s.push(R([4, 20, 16, 1], 'rgba(20, 16, 30, 0.20)', true));
+  } else {
+    s.push(R([4, 20, 16, 1], 'rgba(20, 16, 30, 0.16)', true));
+    s.push(R([3, 21, 18, 1], 'rgba(20, 16, 30, 0.28)', true));
+    s.push(R([5, 21, 14, 1], 'rgba(20, 16, 30, 0.16)', true));
+    s.push(R([4, 22, 16, 1], 'rgba(20, 16, 30, 0.26)', true));
+    s.push(R([6, 23, 12, 1], 'rgba(20, 16, 30, 0.16)', true));
+  }
+  $('petshadow').innerHTML = s.join('');
+}
+
+// ============================================================================
+// 24x24 LED PIXEL-ART PETS + HEART EXPRESSIONS + SLEEP & TAP-TO-WAKE BLINK
+// ============================================================================
+const CH = {
+  dog: {
+    base: 'g',
+    col: {
+      o: '#16161a',
+      g: '#8b919c',
+      d: '#565b66',
+      e: '#2d3038',
+      w: '#f7f8fa',
+      r: '#e5484d'
+    },
+    eHappy: [[8, 6, 2, 2], [14, 6, 2, 2]],
+    shineHappy: [[8, 6, 1, 1], [14, 6, 1, 1]],
+    mHappy: [[11, 8, 2, 1], [11, 9, 2, 1], [9, 9, 1, 1], [10, 10, 4, 1], [14, 9, 1, 1]],
+    cheekHappy: [[6, 8, 2, 2], [16, 8, 2, 2]],
+    eBlink: [[8, 7, 2, 1], [14, 7, 2, 1]],
+    eSad: [
+      [8, 5, 2, 1], [14, 5, 2, 1],
+      [8, 6, 2, 2], [14, 6, 2, 2]
+    ],
+    mSad: [[11, 8, 2, 1], [10, 9, 4, 1], [9, 10, 1, 1], [14, 10, 1, 1]],
+    eCross: [[9, 7, 2, 2], [13, 7, 2, 2]],
+    eCrossWhite: [[7, 7, 2, 2], [15, 7, 2, 2]],
+    mCross: [[11, 8, 2, 1], [10, 10, 1, 1], [11, 9, 2, 1], [13, 10, 1, 1]],
+    eDead: [
+      [8, 6, 1, 1], [10, 6, 1, 1], [9, 7, 1, 1], [8, 8, 1, 1], [10, 8, 1, 1],
+      [13, 6, 1, 1], [15, 6, 1, 1], [14, 7, 1, 1], [13, 8, 1, 1], [15, 8, 1, 1]
+    ],
+    mDead: [[11, 8, 2, 1], [10, 10, 4, 1]],
+    eWork: [
+      [8, 6, 1, 1], [9, 7, 1, 1], [8, 8, 1, 1],
+      [15, 6, 1, 1], [14, 7, 1, 1], [15, 8, 1, 1]
+    ],
+    extra: [[11, 12, 2, 1, '#ffe45c']],
+    map: [
+      "........................",
+      ".......oooooooooo.......",
+      ".....ooggggggggggoo.....",
+      "...oooggggggggggggooo...",
+      "..oeeoggggggggggggoeeo..",
+      ".oeeeoggggggggggggoeeeo.",
+      ".oeeeoggggggggggggoeeeo.",
+      ".oeeeoggggggggggggoeeeo.",
+      "..oeeogggwwwwwwgggoeeo..",
+      "...ooogggwwwwwwgggooo...",
+      ".....ooggggggggggoo.....",
+      "......oooooooooooo......",
+      ".......orrrrrrrro.......",
+      ".......ogwwwwwwgo....oo.",
+      "......oogwwwwwwgoo..oeo.",
+      "......ogogwwwwgogo..oeo.",
+      "......ogogwwwwgogo.oeoo.",
+      "......ogogwwwwgogooeeo..",
+      ".....oogogwwwwgogoeoo...",
+      ".....ogdogwwwwgodgo.....",
+      ".....ogoogwwwwgoogo.....",
+      "......oooooooooooo......",
+      "........................",
+      "........................"
+    ],
+    sleepMap: [
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      ".....oooooo.............",
+      "....ooggggoo.oooooo.....",
+      "...oeeoggggorggggggoo...",
+      "..oeeeoggggorggggggggo..",
+      "..oeeeoggwworgggggggggo.",
+      "..oeeeogwwworgggggggggoo",
+      "..oeeoogooorggggggggggoo",
+      "...ooogggorgggggggggggo.",
+      "....oowwwwoogggggggooo..",
+      ".....oooooo..oooooo.....",
+      "........................",
+      "........................",
+      "........................",
+      "........................"
+    ],
+    sleepEyes: [[6, 14, 1, 1], [7, 15, 2, 1], [9, 14, 1, 1], [5, 16, 2, 1]]
+  },
+
+  dino: {
+    base: 'g',
+    col: {
+      o: '#1b3315',
+      g: '#69a832',
+      d: '#4d8222',
+      y: '#f2d14b'
+    },
+    eHappy: [[13, 6, 3, 3]],
+    shineHappy: [[13, 6, 1, 1]],
+    mHappy: [[16, 10, 4, 1], [15, 9, 1, 1], [17, 11, 2, 1], [19, 7, 1, 1]],
+    cheekHappy: [[11, 9, 2, 2]],
+    eBlink: [[13, 7, 3, 1]],
+    eSad: [[13, 5, 2, 1], [13, 7, 3, 2]],
+    mSad: [[16, 11, 4, 1], [15, 12, 1, 1], [19, 7, 1, 1]],
+    eCross: [[15, 7, 2, 2]],
+    eCrossWhite: [[13, 7, 2, 2]],
+    mCross: [[16, 11, 1, 1], [17, 10, 2, 1], [19, 11, 1, 1]],
+    eDead: [
+      [13, 6, 1, 1], [15, 6, 1, 1], [14, 7, 1, 1], [13, 8, 1, 1], [15, 8, 1, 1]
+    ],
+    mDead: [[16, 11, 4, 1]],
+    eWork: [[13, 6, 1, 1], [14, 7, 1, 1], [13, 8, 1, 1]],
+    extra: [],
+    map: [
+      "........................",
+      "..........oooooooo......",
+      ".........oggggggggo.....",
+      "........oggggggggggo....",
+      "........oggggggggggoo...",
+      "........ogggggggggggoo..",
+      "........oggggggggggggoo.",
+      "........oggggggggggggoo.",
+      "........oggggggggggggo..",
+      "........ogggggggggggo...",
+      "...oo...ogggggggggoo....",
+      "..oggo..oggggggyyo......",
+      "..ogggo.oggggggyyoo.....",
+      "..oggggo.ogggggyyyoo....",
+      "...oggggoogggggyyyo.....",
+      "...ogggggggggggyyyo.....",
+      "....oggggggggggyyyo.....",
+      ".....ogggggggggyyo......",
+      "......oggggggggyo.......",
+      ".......ogggggggo........",
+      ".......oog.o.goo........",
+      ".......oog.o.goo........",
+      "........oo...oo.........",
+      "........................"
+    ],
+    sleepMap: [
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      ".............oooooo.....",
+      ".....oooooo.oggggggo....",
+      "....oggggggoogggggggo...",
+      "...oggggggggggggggggoo..",
+      "..ogggggggggggggggggggo.",
+      ".oogggggggggggggggggggoo",
+      ".oggggggggggggggggggggo.",
+      "..oogggggggggyyyyyyggo..",
+      "....ooooooooooooooooo...",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................"
+    ],
+    sleepEyes: [[15, 13, 1, 1], [16, 14, 2, 1], [18, 13, 1, 1]]
+  },
+
+  cat: {
+    base: 'b',
+    col: {
+      o: '#181412',
+      b: '#d97a38',
+      d: '#b5581e',
+      w: '#f7e2d2'
+    },
+    eHappy: [[7, 7, 3, 3], [13, 7, 3, 3]],
+    shineHappy: [[7, 7, 1, 1], [13, 7, 1, 1]],
+    mHappy: [[11, 10, 1, 1], [9, 10, 1, 1], [10, 11, 3, 1], [13, 10, 1, 1]],
+    cheekHappy: [[5, 9, 2, 2], [16, 9, 2, 2]],
+    eBlink: [[7, 8, 3, 1], [13, 8, 3, 1]],
+    eSad: [
+      [7, 6, 2, 1], [14, 6, 2, 1],
+      [7, 8, 3, 2], [13, 8, 3, 2]
+    ],
+    mSad: [[11, 10, 1, 1], [10, 11, 3, 1], [9, 12, 1, 1], [13, 12, 1, 1]],
+    eCross: [[9, 8, 2, 2], [12, 8, 2, 2]],
+    eCrossWhite: [[7, 8, 2, 2], [14, 8, 2, 2]],
+    mCross: [[10, 11, 1, 1], [11, 10, 1, 1], [12, 11, 1, 1]],
+    eDead: [
+      [7, 7, 1, 1], [9, 7, 1, 1], [8, 8, 1, 1], [7, 9, 1, 1], [9, 9, 1, 1],
+      [13, 7, 1, 1], [15, 7, 1, 1], [14, 8, 1, 1], [13, 9, 1, 1], [15, 9, 1, 1]
+    ],
+    mDead: [[10, 11, 3, 1]],
+    eWork: [
+      [7, 7, 1, 1], [8, 8, 1, 1], [7, 9, 1, 1],
+      [15, 7, 1, 1], [14, 8, 1, 1], [15, 9, 1, 1]
+    ],
+    extra: [],
+    map: [
+      "........................",
+      "....ooo..........ooo....",
+      "...owwbo........obwwo...",
+      "...owwbboooooooobbwwo...",
+      "...obbbbdbbdbbdbbbbbo...",
+      "...obbbbbbbbbbbbbbbbo...",
+      "..oobbbbbbbbbbbbbbbboo..",
+      "...obbbbbbbbbbbbbbbbo...",
+      ".ooobbbbbbbbbbbbbbbbooo.",
+      "...obbbbbbbbbbbbbbbbo...",
+      ".ooobbbbbbbbbbbbbbbbooo.",
+      "...oobbbbbbbbbbbbbboo...",
+      ".....oooooooooooooo.....",
+      ".....owwwbbbbbbbbbo..oo.",
+      ".....owwwwbbbbbbbbo.obbo",
+      ".....owwwwwbbbbbbbo.obbo",
+      ".....owwwwwwbbbbbboobbo.",
+      ".....owwwwwwbbbbbbbboo..",
+      ".....obbbbbbbbbbbbboo...",
+      ".....obbbbbbbbbbbbbo....",
+      ".....obbbbo.oobbbbbo....",
+      "......oooo...oooooo.....",
+      "........................",
+      "........................"
+    ],
+    sleepMap: [
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      ".....oo....oo...........",
+      "....owbo..obwo..........",
+      "....obbbbbbbbo.oooooo...",
+      "...oobbbbbbbbboobbbbbo..",
+      "...obbbbbbbbbbbbbbbbbbo.",
+      "...obbbbbbbbbbbbbbbbbbbo",
+      "...oobbbbbbbbbbbbbbbbboo",
+      "....oowwwwbbbbbbbbbbboo.",
+      ".....ooooooooooooooooo..",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................"
+    ],
+    sleepEyes: [[6, 13, 1, 1], [7, 14, 2, 1], [9, 13, 1, 1], [10, 15, 1, 1]]
+  }
+};
+
+// 24x24 Easter cracked pastel-spotted egg shell overlay
+const EGG_MAP = [
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "....o..............o....",
+  "...owo.....oo.....owo...",
+  "..owwwo..oowwoo..owwpo..",
+  "..orwwwoowwwwwwoowwppo..",
+  "..orrwwwwwwwwwwwwwwppo..",
+  "..orrwwwwyyyyyywwwwppo..",
+  "...orwwwwyyyyyywwwwpo...",
+  "....owwwwwwwwwwwwwwo....",
+  ".....oowwwwwwwwwwoo.....",
+  ".......oooooooooo.......",
+  "........................",
+  "........................"
+];
+const EGG_COL = { o: '#2b2233', w: '#fff8f0', r: '#f25c54', y: '#ffd43b', p: '#c76bcb' };
+
+// 24x24 Christmas Santa hat overlay
+const SANTA_HAT = [
+  [11, 0, 2, 2, '#ffffff'],
+  [9, 1, 4, 1, '#e5484d'],
+  [8, 2, 7, 1, '#e5484d'],
+  [7, 3, 9, 1, '#e5484d'],
+  [6, 4, 11, 1, '#ffffff']
+];
+
+const R = (a, f, grid) =>
+  `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="${f}"${grid ? ' stroke="rgba(0,0,0,0.06)" stroke-width="0.06"' : ''}/>`;
+
+// Pixel Heart SVG for the 5-heart HUD bar
+function heartSVG(filled) {
+  const m = [
+    ".oo.oo.",
+    "ooooooo",
+    "ooooooo",
+    ".ooooo.",
+    "..ooo..",
+    "...o..."
+  ];
+  let s = '';
+  m.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') {
+      const col = filled
+        ? (y === 1 && x === 2 ? '#ffb3cf' : '#e5484d')
+        : '#d4cadf';
+      s += R([x, y, 1, 1], col, false);
+    }
+  }));
+  return `<svg viewBox="0 0 7 6" width="16" height="14">${s}</svg>`;
+}
+
+// Pixel Nutrition / Stamina Potion Bottle with Yellow Lightning Bolt (when nutrition bar incomplete by 5pm)
+const NUTRI_POTION_MAP = [
+  "...oooo...",
+  "...oCCo...",
+  "..ooBBoo..",
+  "..oBBBBo..",
+  "...oBBo...",
+  ".ooBBBBoo.",
+  "oBBBBBBBB",
+  "oBBRRYRBo.",
+  "oBRRYYYRo.",
+  "oBRYYYYRo.",
+  "oBRRYYRBo.",
+  "oBRRYRRBo.",
+  ".ooBBBBoo.",
+  "...oooo..."
+];
+const NUTRI_POTION_COL = {
+  o: '#18181c',
+  C: '#c98b3a',
+  B: '#4fb8ff',
+  R: '#e5484d',
+  Y: '#ffe45c'
+};
+
+function nutriPotionSVG(px) {
+  let s = '';
+  NUTRI_POTION_MAP.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') s += R([x, y, 1, 1], NUTRI_POTION_COL[ch], false);
+  }));
+  return `<svg viewBox="0 0 10 14" width="${px * 10}" height="${px * 14}" style="shape-rendering:crispEdges">${s}</svg>`;
+}
+
+function petRects(n, mode, hearts, isBlinking) {
+  const c = CH[n] || CH.dog;
+  const hol = activeHoliday();
+  const h = typeof hearts === 'number' ? hearts : 5;
+  let s = '';
+
+  if (mode === 'sleep') {
+    c.sleepMap.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch !== '.') {
+        s += R([x, y, 1, 1], c.col[ch] || c.col[c.base], true);
+      }
+    }));
+    (c.sleepEyes || []).forEach(a => (s += R(a, '#16161a', true)));
+    return s;
+  }
+
+  c.map.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') {
+      const shade = (ch === c.base && y >= 18) ? 'd' : ch;
+      s += R([x, y, 1, 1], c.col[shade] || c.col[c.base], true);
+    }
+  }));
+
+  (c.extra || []).forEach(a => (s += R(a, a[4], true)));
+
+  let eyes = c.eHappy;
+  let eyeWhites = [];
+  let shine = [];
+  let mouth = c.mHappy;
+  let cheeks = [];
+
+  if (mode === 'workout') {
+    eyes = c.eWork;
+    mouth = c.mHappy;
+    cheeks = c.cheekHappy || [];
+  } else if (isBlinking) {
+    eyes = c.eBlink;
+    mouth = c.mHappy;
+  } else if (mode === 'eat' || mode === 'drink' || h === 5) {
+    eyes = c.eHappy;
+    shine = c.shineHappy || [];
+    mouth = c.mHappy;
+    cheeks = c.cheekHappy || [];
+  } else if (h === 4 || h === 3) {
+    eyes = c.eSad;
+    mouth = c.mSad;
+  } else if (h === 2) {
+    eyes = c.eCross;
+    eyeWhites = c.eCrossWhite || [];
+    mouth = c.mCross;
+  } else {
+    eyes = c.eDead;
+    mouth = c.mDead;
+  }
+
+  cheeks.forEach(a => (s += R(a, '#ff8fb3', true)));
+  eyeWhites.forEach(a => (s += R(a, '#ffffff', true)));
+  eyes.concat(mouth).forEach(a => (s += R(a, '#16161a', true)));
+  shine.forEach(a => (s += R(a, '#ffffff', false)));
+
+  if (hol === 'xmas') {
+    SANTA_HAT.forEach(a => (s += R(a, a[4], true)));
+  } else if (hol === 'easter') {
+    EGG_MAP.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch !== '.') s += R([x, y, 1, 1], EGG_COL[ch], true);
+    }));
+  }
+
+  return s;
+}
+
+// ============================================================================
+// STATIONARY PIXELATED PUFFY CLOUD THOUGHT BUBBLE SVG
+// ============================================================================
+const CLOUD_MAP = [
+  ".....................ooooooo....................",
+  "...................oo.......oo..................",
+  "......................oooooo....................",
+  "....................ooWWWWWWoo..................",
+  "...................oWWWWWWWWWWo.................",
+  ".............ooooooWWWWWWWWWWWWoooooo...........",
+  "...........ooWWWWWWWWWWWWWWWWWWWWWWWWoo.........",
+  "..........oWWWWWWWWWWWWWWWWWWWWWWWWWWWWo........",
+  "........ooWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWoo......",
+  ".......oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo.....",
+  "......oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo....",
+  "......oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo....",
+  ".....oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo...",
+  ".....oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo...",
+  ".....oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo...",
+  "......oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo....",
+  "......oSSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSSo....",
+  ".......ooSSSSWWWWWWWWWWWWWWWWWWWWWWWWSSSSoo.....",
+  ".........ooooSSSSSSSSWWWWWWWWSSSSSSSSoooo.......",
+  ".............ooooooooSSSSSSSSoooooooo...........",
+  ".....................oooooooo....oo.............",
+  "..........oooo.................oo...............",
+  ".........oWWWWo..............oo.................",
+  ".........oWSSWo.................................",
+  "..........oooo..................................",
+  ".......ooo......................................",
+  "......oWWWo.....................................",
+  ".......ooo......................................"
+];
+const CLOUD_COL = { o: '#18181c', W: '#ffffff', S: '#dfe4ee' };
+
+function cloudBubbleSVG() {
+  let s = '';
+  CLOUD_MAP.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') s += R([x, y, 1, 1], CLOUD_COL[ch], false);
+  }));
+  return `<svg class="cloud-svg" viewBox="0 0 48 28" preserveAspectRatio="none">${s}</svg>`;
+}
+
+let ov = null;
+let wakeUntil = 0;
+let wakeBlinkState = false;
+let wakeBlinkTimer = null;
+let wakeSleepTimeout = null;
+
+// Tap on pet during sleep hours (11pm–6am) wakes it up, blinks a few times, then goes back to sleep after 10s
+$('petbox').onclick = () => {
+  if (!isSleepHours() || ov) return;
+  wakeUntil = Date.now() + 10000;
+  wakeBlinkState = false;
+  clearInterval(wakeBlinkTimer);
+  clearTimeout(wakeSleepTimeout);
+
+  let count = 0;
+  wakeBlinkTimer = setInterval(() => {
+    count++;
+    wakeBlinkState = (count % 3 === 1);
+    render();
+    if (count >= 12) {
+      wakeBlinkState = false;
+      clearInterval(wakeBlinkTimer);
+    }
+  }, 750);
+
+  render();
+
+  wakeSleepTimeout = setTimeout(() => {
+    wakeUntil = 0;
+    wakeBlinkState = false;
+    clearInterval(wakeBlinkTimer);
+    render();
+  }, 10000);
+};
+
+function drawPet(mode, hearts, isWoken) {
+  drawGroundShadow(mode);
+  $('pet').innerHTML = petRects(cfg.pet, mode, hearts, isWoken && wakeBlinkState);
+
+  let cls = 'grounded';
+  if (ov === 'drink' || ov === 'eat' || ov === 'workout') {
+    cls = 'jump';
+  } else if (mode === 'sleep') {
+    cls = 'asleep';
+  } else if (isWoken) {
+    cls = 'woken';
+  } else if (hearts <= 4) {
+    cls = 'tired';
+  }
+
+  $('pet').setAttribute('class', cls);
+  $('petbox').classList.toggle('jumping', cls === 'jump');
+}
+
+// Pixel-art icons for HUD keys, drinks, thought bubbles, and workout buttons
+const CUPMAP = [".oooooo.", "o......o", "o~~~~~~o", "o~~~~~~o", "o~~~~~~o", ".o~~~~o.", ".o~~~~o.", "..oooo.."];
+function cupSVG(col, px) {
+  let s = '';
+  CUPMAP.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c !== '.') s += R([x, y, 1, 1], c === 'o' ? '#2b2233' : col, false);
+  }));
+  return `<svg viewBox="0 0 8 8" width="${px * 8}" height="${px * 8}" style="shape-rendering:crispEdges">${s}</svg>`;
+}
+
+const WEIGHTMAP = ["oo....oo", "oooooooo", "oo....oo"];
+function weightSVG(px) {
+  let s = '';
+  WEIGHTMAP.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c !== '.') s += R([x, y, 1, 1], c === 'o' ? '#3a3f4b' : '#9aa2b1', false);
+  }));
+  return `<svg viewBox="0 0 8 3" width="${px * 8}" height="${px * 3}" style="shape-rendering:crispEdges">${s}</svg>`;
+}
+
+const WORKOUT_ICONS = {
+  walk: {
+    m: [
+      "....oo....",
+      "....oo....",
+      "...oooo...",
+      "..o.oo.o..",
+      "....oo....",
+      "...o..o...",
+      "..o....o..",
+      "..o.....o."
+    ],
+    c: { o: '#2b2233' }
+  },
+  run: {
+    m: [
+      ".....oo...",
+      ".....oo...",
+      "..oooooo..",
+      ".o..oo..o.",
+      "....oo....",
+      "..oo..oo..",
+      ".o......o.",
+      "o........o"
+    ],
+    c: { o: '#e5484d' }
+  },
+  bike: {
+    m: [
+      ".....oo...",
+      "...oooo...",
+      "..o.o..o..",
+      ".oo.oooo..",
+      "o..o....o.",
+      "oooo....oo",
+      "o..o....o.",
+      ".oo......o"
+    ],
+    c: { o: '#3fbf75' }
+  },
+  weights: {
+    m: [
+      "..........",
+      ".oo....oo.",
+      "oooooooooo",
+      "oooooooooo",
+      ".oo....oo.",
+      "..........",
+      "..........",
+      ".........."
+    ],
+    c: { o: '#3a3f4b' }
+  }
+};
+
+function workoutIconSVG(k, px) {
+  const w = WORKOUT_ICONS[k] || WORKOUT_ICONS.weights;
+  let s = '';
+  w.m.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c !== '.') s += R([x, y, 1, 1], w.c[c], false);
+  }));
+  return `<svg viewBox="0 0 10 8" width="${px * 10}" height="${px * 8}" style="shape-rendering:crispEdges">${s}</svg>`;
+}
+
+const ICON = {
+  burger: {
+    m: ["..oooo..", ".otttto.", "otsttsto", "ollllllo", "ommmmmmo", "oyyyyyyo", ".obbbbo.", "..oooo.."],
+    c: { o: '#2b2233', t: '#ffa63d', s: '#fff3c4', l: '#3fbf75', m: '#7a4a2b', y: '#ffe45c', b: '#ffa63d' }
+  },
+  gear: {
+    m: ["o..oo..o", ".oooooo.", ".oo..oo.", "oo....oo", "oo....oo", ".oo..oo.", ".oooooo.", "o..oo..o"],
+    c: { o: '#2b2233' }
+  }
+};
+
+function ico(n, px) {
+  if (n === 'cup') return cupSVG('#5ec8ff', px);
+  if (n === 'weight') return weightSVG(px);
+  const i = ICON[n];
+  let s = '';
+  i.m.forEach((r, y) => [...r].forEach((ch, x) => {
+    if (ch !== '.') s += R([x, y, 1, 1], i.c[ch], false);
+  }));
+  return `<svg viewBox="0 0 8 8" width="${px * 8}" height="${px * 8}" style="shape-rendering:crispEdges">${s}</svg>`;
+}
+
+// ============================================================================
+// BEDROOM SCENE WITH SUNRISE / SUNSET SKY & WARM GOLDEN-ORANGE LIGHTING
+// ============================================================================
+const THEMES = {
+  pbp: { n: 'Pink / Blue / Purple', sw: ['#ffb3cf', '#8de8f0', '#cdbdf2'], m: {} },
+  bluegrey: {
+    n: 'Blue / Grey', sw: ['#8fb0e0', '#b5c7e8', '#a3adbf'],
+    m: { '#cdbdf2': '#b5c7e8', '#dacdf8': '#c9d8f1', '#eab98a': '#a3adbf', '#d9a373': '#8d97aa', '#ffb3cf': '#8fb0e0', '#ff8fb3': '#6f94cc', '#ffd9e8': '#d0def4', '#5ec8c0': '#7186a3', '#ffe45d': '#c4cfe3' }
+  },
+  grey: { n: 'Greyscale', sw: ['#ffffff', '#999999', '#333333'], m: {}, f: 'grayscale(1)' },
+  warm: {
+    n: 'Yellow / Orange / Red', sw: ['#ffd9a0', '#ff9a5c', '#e5603a'],
+    m: { '#cdbdf2': '#ffd9a0', '#dacdf8': '#ffe5bd', '#eab98a': '#c9835a', '#d9a373': '#b3704a', '#ffb3cf': '#ff9a5c', '#ff8fb3': '#e5603a', '#ffd9e8': '#ffd0a8', '#5ec8c0': '#d9534a', '#ffe45d': '#ff7a4d' }
+  },
+  green: {
+    n: 'Green / Yellow', sw: ['#cdeea8', '#6cc46a', '#ffe45c'],
+    m: { '#cdbdf2': '#cdeea8', '#dacdf8': '#ddf5be', '#eab98a': '#d9c07a', '#d9a373': '#c4a964', '#ffb3cf': '#9bdc8a', '#ff8fb3': '#6cc46a', '#ffd9e8': '#e4f6c4', '#5ec8c0': '#4fa86a', '#ffe45d': '#fff08a' }
+  }
+};
+
+const tc = f => ((THEMES[cfg.theme] || {}).m || {})[f] || f;
+let curPh = '', curHol = '';
+
+function drawScene() {
+  const ph = phase();
+  const hol = activeHoliday();
+  curPh = ph;
+  curHol = hol;
+  const N = ph === 'night' || hol === 'nye';
+  const G = ph === 'sunrise' || ph === 'sunset';
+  const a = [];
+  const r = (x, y, w, h, f) => a.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${tc(f)}"/>`);
+
+  const roomFilter = N
+    ? 'filter:brightness(.62) saturate(.82)'
+    : G
+      ? 'filter:sepia(.34) saturate(1.45) hue-rotate(-14deg) brightness(1.03)'
+      : '';
+
+  a.push(roomFilter ? `<g style="${roomFilter}">` : '<g>');
+  a.push('<defs><pattern id="gp" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="' + tc('#cdbdf2') + '"/><rect width="2" height="2" fill="' + tc('#dacdf8') + '"/><rect x="2" y="2" width="2" height="2" fill="' + tc('#dacdf8') + '"/></pattern></defs><rect width="40" height="52" fill="url(#gp)"/>');
+  r(0, 52, 40, 28, '#eab98a');
+  for (let y = 58; y < 80; y += 6) r(0, y, 40, 1, '#d9a373');
+  r(0, 50, 40, 2, '#fff3e0');
+  r(0, 52, 40, 1, '#c98f5e');
+  r(0, 3, 40, 1, '#8a78c8');
+  for (let i = 0; i < 10; i++) r(2 + i * 4, 4, 2, 2, ['#ff8fb3', '#ffe45c', '#7fe0a8', '#8de8f0'][i % 4]);
+  a.push('</g>');
+
+  r(13, 9, 14, 15, '#fff');
+
+  if (G) {
+    r(14, 10, 12, 3, '#ff7b54');
+    r(14, 13, 12, 4, '#ffa63d');
+    r(14, 17, 12, 6, '#ffe45c');
+    const sx = ph === 'sunrise' ? 16 : 21;
+    r(sx, 18, 3, 4, '#fff3c4');
+    r(sx - 1, 19, 5, 2, '#fff3c4');
+    r(sx + 1, 17, 1, 1, '#ffffff');
+    r(sx - 1, 17, 1, 1, '#ffe45c');
+    r(sx + 3, 17, 1, 1, '#ffe45c');
+  } else {
+    const sk = N ? ['#23215f', '#2e2c78'] : ph === 'midday' ? ['#4fb8ff', '#7ccfff'] : ['#8de8f0', '#c9f3f7'];
+    r(14, 10, 12, 13, sk[0]);
+    r(14, 10, 12, 4, sk[1]);
+
+    if (hol === 'nye') {
+      a.push('<g class="fw-spark">');
+      [[16, 11], [15, 12], [17, 12], [16, 13]].forEach(([x, y]) => r(x, y, 1, 1, '#ff6f9c'));
+      r(16, 12, 1, 1, '#ffe45c');
+      [[22, 12], [21, 13], [23, 13], [22, 14]].forEach(([x, y]) => r(x, y, 1, 1, '#5ec8ff'));
+      r(22, 13, 1, 1, '#ffffff');
+      [[17, 18], [16, 19], [18, 19], [17, 20]].forEach(([x, y]) => r(x, y, 1, 1, '#ffe45c'));
+      [[23, 18], [22, 19], [24, 19], [23, 20]].forEach(([x, y]) => r(x, y, 1, 1, '#7fe0a8'));
+      a.push('</g>');
+    } else if (N) {
+      [[15, 12], [17, 17], [24, 11], [25, 19], [21, 21], [15, 21], [23, 17]].forEach(([x, y]) => r(x, y, 1, 1, '#fff'));
+      r(21, 12, 3, 3, '#fff3c4');
+      r(22, 11, 3, 3, sk[1]);
+    } else if (ph === 'midday') {
+      r(21, 11, 3, 3, '#ffe45c');
+      r(20, 12, 1, 1, '#ffe45c');
+      r(24, 12, 1, 1, '#ffe45c');
+      r(22, 10, 1, 1, '#ffe45c');
+      r(22, 14, 1, 1, '#ffe45c');
+      r(15, 18, 4, 1, '#fff');
+      r(16, 17, 4, 1, '#fff');
+      r(22, 20, 3, 1, '#fff');
+    } else {
+      r(15, 19, 3, 3, '#ffe45c');
+      r(21, 13, 4, 1, '#fff');
+      r(22, 12, 2, 1, '#fff');
+      r(16, 13, 3, 1, '#fff');
+    }
+  }
+
+  r(19, 10, 1, 13, '#fff');
+  r(14, 16, 12, 1, '#fff');
+  r(12, 24, 16, 1, '#fff3e0');
+
+  a.push(roomFilter ? `<g style="${roomFilter}">` : '<g>');
+  r(10, 8, 3, 17, '#ffb3cf');
+  r(27, 8, 3, 17, '#ffb3cf');
+  r(11, 8, 1, 17, '#ff8fb3');
+  r(28, 8, 1, 17, '#ff8fb3');
+  r(2, 10, 7, 8, '#fff3e0');
+  r(3, 11, 5, 6, '#ffd9e8');
+  r(4, 12, 1, 1, '#e5484d');
+  r(6, 12, 1, 1, '#e5484d');
+  r(4, 13, 3, 1, '#e5484d');
+  r(5, 14, 1, 1, '#e5484d');
+  r(31, 15, 8, 1, '#a56a3c');
+  r(32, 12, 3, 3, '#7fe0a8');
+  r(33, 13, 1, 1, '#2a4a3a');
+  r(36, 11, 2, 4, '#ff8fb3');
+  r(35, 13, 1, 2, '#ffe45c');
+  r(31, 28, 6, 6, '#fff3e0');
+  r(32, 29, 4, 4, '#ffe45c');
+  r(34, 30, 1, 2, '#2b2233');
+  [[30, 6], [8, 26], [37, 24]].forEach(([x, y]) => {
+    r(x, y, 1, 3, '#ffe45c');
+    r(x - 1, y + 1, 3, 1, '#ffe45c');
+  });
+  r(0, 38, 2, 13, '#5ec8c0');
+  r(0, 38, 2, 1, '#8de8f0');
+  r(0, 49, 15, 2, '#5ec8c0');
+  r(3, 47, 12, 2, '#fff');
+  r(6, 43, 9, 4, '#ffe45d');
+  r(6, 45, 9, 1, '#ffb3cf');
+  r(3, 43, 3, 4, '#ffb3cf');
+  r(1, 51, 1, 2, '#a56a3c');
+  r(13, 51, 1, 2, '#a56a3c');
+  r(32, 44, 6, 6, '#ff8fb3');
+  r(32, 44, 6, 1, '#e5799a');
+  r(34, 36, 2, 8, '#3fbf75');
+  r(31, 38, 3, 2, '#7fe0a8');
+  r(36, 37, 3, 2, '#7fe0a8');
+  r(33, 34, 4, 2, '#3fbf75');
+  r(32, 39, 1, 1, '#ff8fb3');
+  r(37, 36, 1, 1, '#ffe45c');
+  r(9, 60, 22, 12, '#ffb3cf');
+  r(8, 61, 24, 10, '#ffb3cf');
+  r(9, 60, 22, 1, '#fff');
+  r(9, 71, 22, 1, '#fff');
+  r(8, 61, 1, 10, '#fff');
+  r(31, 61, 1, 10, '#fff');
+  r(11, 62, 18, 8, '#ffd9e8');
+  r(19, 65, 2, 2, '#ffe45c');
+  r(4, 66, 3, 3, '#8de8f0');
+  r(5, 67, 1, 1, '#fff');
+  r(32, 74, 6, 2, '#fff');
+  r(31, 73, 2, 4, '#fff');
+  r(37, 73, 2, 4, '#fff');
+  a.push('</g>');
+
+  $('bg').style.filter = (THEMES[cfg.theme] || {}).f || '';
+  $('bg').innerHTML = a.join('');
+}
+
+function openNutrientInfo(r) {
+  $('ninfoTitle').textContent = `${r.g} ${r.n.toUpperCase()}`;
+  $('ninfoBody').textContent = r.info;
+  $('ninfoSource').innerHTML = `<a class="src-link" href="${r.srcUrl}" target="_blank" rel="noopener noreferrer">${r.srcText}</a>`;
+  open('ninfoModal');
+}
+
+function render() {
+  const ph = phase();
+  const hol = activeHoliday();
+  const care = getCareStatus();
+  const inSleepWindow = isSleepHours();
+  const isWoken = inSleepWindow && Date.now() < wakeUntil;
+  const sleeping = !ov && inSleepWindow && !isWoken;
+  const mode = ov || (sleeping ? 'sleep' : 'awake');
+
+  if (ph !== curPh || hol !== curHol) drawScene();
+  $('scene').classList.toggle('pet-mono', cfg.theme === 'grey');
+  $('scene').classList.toggle('night', ph === 'night' || hol === 'nye' || sleeping);
+  $('scene').classList.toggle('golden', ph === 'sunrise' || ph === 'sunset');
+
+  drawPet(mode, care.hearts, isWoken);
+
+  $('hp').innerHTML = Array.from({ length: 5 }, (_, i) => heartSVG(i < care.hearts)).join('');
+
+  // Stationary Thought Bubble Visibility Rules
+  let cloudContent = '';
+  if (ov === 'drink') {
+    cloudContent = `${cupSVG('#5ec8ff', 4)}<span>GLUG!</span>`;
+  } else if (ov === 'eat') {
+    cloudContent = `${ico('burger', 4)}<span>YUM!</span>`;
+  } else if (ov === 'workout') {
+    cloudContent = `${workoutIconSVG('weights', 3)}<span>WORK!</span>`;
+  } else if (sleeping) {
+    cloudContent = `<span class="zzz-txt">Zzz</span>`;
+  } else if (care.hearts < 5) {
+    const icons = [];
+    const labels = [];
+    if (care.hungry) {
+      icons.push(ico('burger', 3));
+      labels.push('FOOD');
+    }
+    if (care.thirsty) {
+      icons.push(cupSVG('#5ec8ff', 3));
+      labels.push('DRINK');
+    }
+    if (care.needsMove) {
+      icons.push(workoutIconSVG('weights', 2.5));
+      labels.push('MOVE');
+    }
+    if (care.needsNutri) {
+      icons.push(nutriPotionSVG(2.2));
+      labels.push('NUTRI');
+    }
+    if (icons.length) {
+      cloudContent = `<div class="cloud-icons">${icons.join('')}</div><span>${labels.join(' · ')}</span>`;
+    }
+  }
+
+  $('bubbleArea').innerHTML = cloudContent
+    ? `<div class="cloud-box" aria-label="Pet thought bubble">
+         ${cloudBubbleSVG()}
+         <div class="cloud-inner">${cloudContent}</div>
+       </div>`
+    : '';
+
+  $('rows').innerHTML = REF.map(r => {
+    const t = TGT(r), p = S.t[r.k] / t, c = p >= 1 ? 'var(--ok)' : p >= 0.5 ? 'var(--warn)' : 'var(--bad)';
+    return `<div class="row" data-nk="${r.k}" title="Tap for ${r.n} info"><b>${r.g} ${r.n}</b><div class="bar"><i style="width:${Math.min(100, p * 100)}%;background:${c}"></i>${t > BASE(r) ? `<u style="left:${BASE(r) / t * 100}%"></u>` : ''}</div><span>${fv(r, S.t[r.k])}/${fv(r, t)} ${un(r)}</span></div>`;
+  }).join('');
+}
+
+$('rows').onclick = e => {
+  const row = e.target.closest('.row');
+  if (!row || !row.dataset.nk) return;
+  const r = REF.find(item => item.k === row.dataset.nk);
+  if (r) openNutrientInfo(r);
+};
+
+function commit() {
+  save();
+  render();
+}
+
+// Animations & particle effects
+function spawn(cls, html, st) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.innerHTML = html;
+  Object.assign(d.style, st || {});
+  $('fx').appendChild(d);
+  return d;
+}
+
+function splash(col) {
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * 6.28, q = 70 + Math.random() * 40;
+    const d = spawn('drop', '', { background: col, left: '50%', top: '52%' });
+    d.style.setProperty('--dx', Math.cos(a) * q + 'px');
+    d.style.setProperty('--dy', Math.sin(a) * q * 0.7 - 20 + 'px');
+    setTimeout(() => d.remove(), 750);
+  }
+}
+
+function busy(e, ms) {
+  ov = e;
+  clearTimeout(busy.t);
+  render();
+  busy.t = setTimeout(() => {
+    ov = null;
+    render();
+  }, ms);
+}
+
+function playDrink(k) {
+  const d = DRINKS[k];
+  busy('drink', 2600);
+  const c = spawn('hov', cupSVG(d.c, 7));
+  setTimeout(() => c.remove(), 2600);
+  const iv = setInterval(() => splash(d.c), 380);
+  setTimeout(() => clearInterval(iv), 2300);
+}
+
+function playEat() {
+  busy('eat', 3200);
+  const c = spawn('hov', ico('burger', 7));
+  setTimeout(() => c.remove(), 3200);
+  const iv = setInterval(() => {
+    splash('#d9a373');
+    render();
+  }, 330);
+  setTimeout(() => clearInterval(iv), 3000);
+  for (let i = 0; i < 6; i++) {
+    const h = spawn('heart', '♥', { left: 15 + Math.random() * 65 + '%', animationDelay: i * 0.2 + 's' });
+    setTimeout(() => h.remove(), 2000 + i * 200);
+  }
+}
+
+function playWorkout() {
+  busy('workout', 10000);
+  const wl = spawn('hov-l', weightSVG(5));
+  const wr = spawn('hov-r', weightSVG(5));
+  setTimeout(() => {
+    wl.remove();
+    wr.remove();
+  }, 10000);
+  const iv = setInterval(() => splash('#5ec8ff'), 650);
+  setTimeout(() => clearInterval(iv), 9600);
+}
+
+// Modals & primary action buttons
+const open = id => $(id).classList.add('on');
+const close = id => $(id).classList.remove('on');
+document.querySelectorAll('[data-x]').forEach(b => (b.onclick = () => close(b.dataset.x)));
+document.querySelectorAll('.modal').forEach(m => (m.onclick = e => {
+  if (e.target === m) m.classList.remove('on');
+}));
+
+$('kf').onclick = () => {
+  $('fmsg').textContent = '';
+  open('mf');
+};
+$('kd').onclick = () => {
+  cupLbl();
+  open('md');
+};
+$('kw').onclick = () => {
+  minLbl();
+  open('mw');
+};
+$('ks').onclick = () => {
+  renderCfg();
+  $('settings').classList.add('on');
+};
+$('back').onclick = () => $('settings').classList.remove('on');
+
+let drink = 'water';
+$('dk').innerHTML = Object.entries(DRINKS).map(([k, d]) =>
+  `<button class="pb alt dk${k === 'water' ? ' on' : ''}" type="button" data-k="${k}">${cupSVG(d.c, 3)}${d.n}</button>`
+).join('');
+$('dk').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  drink = b.dataset.k;
+  [...$('dk').children].forEach(c => c.classList.toggle('on', c === b));
+};
+const cupLbl = () => ($('cn').textContent = vol(+$('cups').value));
+$('cups').oninput = cupLbl;
+$('drink').onclick = () => {
+  const ml = +$('cups').value, n = ml / CUP, d = DRINKS[drink];
+  S.t.water += ml * d.h;
+  for (const k in d.x) S.t[k] += d.x[k] * n;
+  S.lastDrinkAt = Date.now();
+  S.log.push(`${ml} ml ${d.n}`);
+  close('md');
+  commit();
+  playDrink(drink);
+};
+
+let workout = 'weights';
+$('wk').innerHTML = Object.entries(WORKOUTS).map(([k, w]) =>
+  `<button class="pb alt dk${k === 'weights' ? ' on' : ''}" type="button" data-w="${k}">${workoutIconSVG(k, 3)}${w.n}</button>`
+).join('');
+$('wk').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  workout = b.dataset.w;
+  [...$('wk').children].forEach(c => c.classList.toggle('on', c === b));
+};
+const minLbl = () => ($('wn').textContent = $('mins').value + ' min');
+$('mins').oninput = minLbl;
+$('work').onclick = () => {
+  const m = +$('mins').value;
+  const w = WORKOUTS[workout];
+  S.t.water += Math.round(w.sweat * (m / 30));
+  S.lastWorkoutAt = Date.now();
+  S.log.push(`${m} min ${w.n}`);
+  close('mw');
+  commit();
+  playWorkout();
+};
+
+$('reset').onclick = () => {
+  S = {
+    day: today(),
+    t: zero(),
+    log: [],
+    fed: {},
+    lastDrinkAt: Date.now() - 3600000,
+    lastWorkoutAt: Date.now() - 14400000
+  };
+  commit();
+};
+
+const PROMPT = `You are a nutrition estimator. Estimate the nutrition of the food described or shown, for the portion visible. Reply with ONLY JSON, no markdown: {"name":string,"kcal":number,"protein":number,"carbs":number,"fat":number,"fibre":number,"calcium":number,"iron":number,"potassium":number,"vitc":number,"vitd":number}. Units: kcal; grams for protein, carbs, fat, fibre; mg for calcium, iron, potassium, vitc; micrograms for vitd. If it is not food, reply {"name":"not food"} only.`;
+
+function quickFallbackEstimate(text) {
+  const q = (text || 'balanced meal').toLowerCase();
+  if (/not food|rock|shoe|stone|plastic/.test(q)) return { name: 'not food' };
+
+  const FOODS = [
+    { re: /egg/, kcal: 155, protein: 13, carbs: 1, fat: 11, fibre: 0, calcium: 55, iron: 1.8, potassium: 130, vitc: 0, vitd: 2 },
+    { re: /toast|bread|bagel|rice|oats|pasta/, kcal: 160, protein: 5, carbs: 30, fat: 2, fibre: 3, calcium: 40, iron: 1.5, potassium: 90, vitc: 0, vitd: 0 },
+    { re: /avocado/, kcal: 160, protein: 2, carbs: 9, fat: 15, fibre: 7, calcium: 12, iron: 0.6, potassium: 485, vitc: 10, vitd: 0 },
+    { re: /chicken|steak|beef|meat|burger|pork/, kcal: 280, protein: 32, carbs: 0, fat: 16, fibre: 0, calcium: 20, iron: 2.5, potassium: 360, vitc: 0, vitd: 0.5 },
+    { re: /fish|salmon|tuna/, kcal: 240, protein: 28, carbs: 0, fat: 13, fibre: 0, calcium: 30, iron: 1.0, potassium: 450, vitc: 0, vitd: 11 },
+    { re: /salad|broccoli|spinach|veg|veggies/, kcal: 70, protein: 4, carbs: 12, fat: 1, fibre: 5, calcium: 90, iron: 1.8, potassium: 420, vitc: 45, vitd: 0 },
+    { re: /banana|apple|orange|berry|berries|fruit/, kcal: 105, protein: 1.5, carbs: 26, fat: 0.4, fibre: 3.5, calcium: 20, iron: 0.4, potassium: 380, vitc: 35, vitd: 0 },
+    { re: /cheese|yogurt|milk/, kcal: 150, protein: 10, carbs: 6, fat: 9, fibre: 0, calcium: 280, iron: 0.2, potassium: 180, vitc: 0, vitd: 1.5 }
+  ];
+
+  const tot = { name: text || 'Photo meal', kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0, calcium: 0, iron: 0, potassium: 0, vitc: 0, vitd: 0 };
+  let matched = 0;
+  for (const item of FOODS) {
+    if (item.re.test(q)) {
+      matched++;
+      for (const k in tot) if (k !== 'name') tot[k] += item[k];
+    }
+  }
+  if (!matched) {
+    return {
+      name: text || 'Photo meal',
+      kcal: 450, protein: 24, carbs: 48, fat: 16, fibre: 7, calcium: 220, iron: 3.5, potassium: 640, vitc: 22, vitd: 3
+    };
+  }
+  const mult = q.includes('2 ') || q.includes('two ') || q.includes('large') ? 1.35 : 1;
+  for (const k in tot) if (k !== 'name') tot[k] = +(tot[k] * mult).toFixed(1);
+  return tot;
+}
+
+async function feed(text, blob) {
+  $('fmsg').textContent = 'Your pet is sniffing it… 👃';
+  try {
+    let r = null;
+    const host = window.claude;
+    const sample = host && typeof host.use === 'function' ? await host.use('sample') : null;
+    if (sample) {
+      const o = { modelTier: 'quick', cache: false };
+      if (blob) o.images = [blob];
+      r = await sample.json(PROMPT + (text ? `\nFood: ${text}` : ''), o);
+    } else {
+      r = quickFallbackEstimate(text);
+    }
+    if (!r || r.name === 'not food' || typeof r.kcal !== 'number') {
+      $('fmsg').textContent = 'Hmm, that doesn’t look like food. Try again?';
+      return;
+    }
+    for (const x of REF) {
+      if (x.k !== 'water' && isFinite(+r[x.k])) S.t[x.k] += Math.max(0, +r[x.k]);
+    }
+    S.log.push(String(r.name).slice(0, 40));
+    creditMeal();
+    close('mf');
+    commit();
+    playEat();
+  } catch (e) {
+    $('fmsg').textContent = e && e.code === 'not_granted'
+      ? 'Permission is needed to analyse food.'
+      : 'Couldn’t analyse that. Try again in a moment.';
+  }
+}
+
+$('go').onclick = () => {
+  const t = $('txt').value.trim();
+  if (t) {
+    $('txt').value = '';
+    feed(t);
+  }
+};
+$('txt').onkeydown = e => {
+  if (e.key === 'Enter') $('go').click();
+};
+$('cam').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const b = await createImageBitmap(f);
+    const sc = Math.min(1, 768 / Math.max(b.width, b.height));
+    const c = document.createElement('canvas');
+    c.width = b.width * sc;
+    c.height = b.height * sc;
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    feed('', await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8)));
+  } catch (err) {
+    $('fmsg').textContent = 'Couldn’t read that photo.';
+  }
+};
+
+// Settings tabs & controls
+$('tabs').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  [...$('tabs').children].forEach(c => {
+    c.classList.toggle('on', c === b);
+    c.classList.toggle('alt', c !== b);
+  });
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p_' + b.dataset.t));
+};
+
+const updB = r => ($('b_' + r.k).textContent = fv(r, TGT(r)) + ' ' + un(r));
+
+function renderCust() {
+  $('cust').innerHTML = REF.map(r =>
+    `<div class="row"><b>${r.g} ${r.n}<small>base ${fv(r, BASE(r))} ${un(r)}</small></b><input type="range" min="0" max="100" step="5" value="${cfg.boost[r.k] || 0}" data-k="${r.k}"><span id="b_${r.k}"></span></div>`
+  ).join('');
+  REF.forEach(updB);
+}
+
+function bstat() {
+  if (!$('bs')) return;
+  $('bs').textContent = bodyOn()
+    ? 'Personalised values are in use for your region.'
+    : cfg.body.on
+      ? 'Enter an adult age (18+), weight and height to apply.'
+      : 'Off: using the regional baseline.';
+}
+
+function renderBody() {
+  const B = cfg.body, us = cfg.region === 'us';
+  const w = B.kg ? +(us ? B.kg / 0.45359 : B.kg).toFixed(1) : '';
+  const ti = B.cm ? Math.round(B.cm / 2.54) : 0;
+  $('bd').innerHTML = `<button class="pb ${B.on ? '' : 'alt'}" type="button" data-a="1">${B.on ? 'USING MY STATS' : 'USE MY STATS'}</button>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin:10px 0">${[['f', 'FEMALE'], ['m', 'MALE'], ['', 'SKIP']].map(s =>
+    `<button class="pb ${B.sex === s[0] ? 'on' : 'alt'}" type="button" data-s="${s[0]}" style="font-size:8px">${s[1]}</button>`
+  ).join('')}</div>
+  <div class="mrow"><b>Age (yrs)</b><input type="number" inputmode="decimal" id="ba" value="${B.age}"></div>
+  <div class="mrow"><b>Weight (${us ? 'lb' : 'kg'})</b><input type="number" inputmode="decimal" id="bw" value="${w}"></div>
+  <div class="mrow"><b>Height</b>${us
+    ? `<input type="number" id="bf" placeholder="ft" value="${B.cm ? Math.floor(ti / 12) : ''}"><input type="number" id="bi" placeholder="in" value="${B.cm ? ti % 12 : ''}">`
+    : `<input type="number" id="bc" placeholder="cm" value="${B.cm || ''}">`}</div>
+  <div class="note" id="bs"></div>`;
+  bstat();
+}
+
+function bodyChanged(re) {
+  saveCfg();
+  re ? renderBody() : bstat();
+  renderCust();
+  render();
+}
+
+$('bd').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.a) cfg.body.on = !cfg.body.on;
+  else if ('s' in b.dataset) cfg.body.sex = b.dataset.s;
+  bodyChanged(1);
+};
+
+$('bd').oninput = e => {
+  const B = cfg.body, id = e.target.id, v = +e.target.value;
+  if (id === 'ba') B.age = e.target.value;
+  if (id === 'bw') B.kg = v ? +(cfg.region === 'us' ? v * 0.45359 : v).toFixed(1) : '';
+  if (id === 'bc') B.cm = v || '';
+  if (id === 'bf' || id === 'bi') B.cm = ((+$('bf').value || 0) * 12 + (+$('bi').value || 0)) * 2.54 || '';
+  bodyChanged(0);
+};
+
+function renderCfg() {
+  const regObj = REGIONS[cfg.region] || REGIONS.anz;
+  $('rg').innerHTML = Object.entries(REGIONS).map(([k, x]) =>
+    `<button class="pb ${k === cfg.region ? 'on' : 'alt'}" type="button" data-k="${k}">${x.f}<br><small style="font-size:7px">${x.n}</small></button>`
+  ).join('');
+  $('src').innerHTML = $('src2').innerHTML = regObj.src;
+  const linkHtml = `<a class="src-link" href="${regObj.srcUrl}" target="_blank" rel="noopener noreferrer">${regObj.src} (Official Reference)</a>`;
+  $('srcLinkNut').innerHTML = linkHtml;
+  $('srcLinkReg').innerHTML = linkHtml;
+  $('un').textContent = regObj.units;
+  renderCust();
+  renderBody();
+  renderTh();
+  $('ml').innerHTML = MEALS.map(m =>
+    `<div class="mrow"><b>${m[1]}</b><input type="time" value="${cfg.meals[m[0]]}" data-m="${m[0]}"></div>`
+  ).join('');
+  $('pt').innerHTML = Object.keys(CH).map(n =>
+    `<button class="pb ${n === cfg.pet ? 'on' : 'alt'}" type="button" data-p="${n}" style="font-size:8px"><svg class="pet-thumb" viewBox="0 0 24 24" width="68" height="68" style="shape-rendering:crispEdges">${petRects(n, 'awake', 5, false)}</svg><br>${n.toUpperCase()}</button>`
+  ).join('');
+}
+
+$('rg').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  cfg.region = b.dataset.k;
+  saveCfg();
+  renderCfg();
+  render();
+};
+$('cust').oninput = e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  cfg.boost[k] = +e.target.value;
+  updB(REF.find(r => r.k === k));
+  saveCfg();
+  render();
+};
+$('ml').onchange = e => {
+  const m = e.target.dataset.m;
+  if (m && e.target.value) {
+    cfg.meals[m] = e.target.value;
+    saveCfg();
+    render();
+  }
+};
+$('pt').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  cfg.pet = b.dataset.p;
+  saveCfg();
+  renderCfg();
+  render();
+};
+
+function renderTh() {
+  $('th').innerHTML = Object.entries(THEMES).map(([k, t]) =>
+    `<button class="pb ${k === cfg.theme ? 'on' : 'alt'}" type="button" data-th="${k}" style="font-size:8px;text-align:left;display:flex;align-items:center;gap:10px"><span style="display:flex">${t.sw.map(c => `<i style="width:18px;height:18px;background:${c};display:block"></i>`).join('')}</span>${t.n}</button>`
+  ).join('');
+}
+
+$('th').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  cfg.theme = b.dataset.th;
+  saveCfg();
+  renderTh();
+  drawScene();
+  render();
+};
+$('rb').onclick = () => {
+  cfg.boost = {};
+  saveCfg();
+  renderCust();
+  render();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-i]').forEach(e => (e.innerHTML = ico(e.dataset.i, 4)));
+  drawScene();
+  renderCfg();
+  render();
+  setInterval(render, 30000);
+});
+</script>
+</body>
+</html>
